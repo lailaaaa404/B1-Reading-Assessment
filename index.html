@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CEFR B1 Adult Reading Assessment</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .font-reading {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      line-height: 1.75;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <i data-lucide="book-open-check" class="w-7 h-7"></i>
+        <div>
+          <h1 class="text-xl font-bold leading-tight">B1 Reading Assessment</h1>
+          <p class="text-xs text-indigo-200">CEFR Level B1 • Adult Learners</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="navStudentBtn" onclick="showView('student-login')" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-800 hover:bg-indigo-900 transition flex items-center space-x-1">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span>Student Mode</span>
+        </button>
+        <button id="navTeacherBtn" onclick="requestTeacherAccess()" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-500 transition flex items-center space-x-1">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Teacher Dashboard (<span id="submissionCountBadge">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+
+    <!-- VIEW 1: STUDENT LOGIN -->
+    <section id="view-student-login" class="max-w-lg mx-auto mt-10">
+      <div class="bg-white rounded-2xl shadow-xl p-8 border border-slate-200">
+        <div class="text-center mb-6">
+          <div class="inline-flex p-3 bg-indigo-100 text-indigo-700 rounded-full mb-3">
+            <i data-lucide="file-signature" class="w-8 h-8"></i>
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">Student Registration</h2>
+          <p class="text-sm text-slate-600 mt-1">Please enter your details before starting the reading assessment.</p>
+        </div>
+
+        <form id="studentLoginForm" onsubmit="handleStartAssessment(event)" class="space-y-4">
+          <div>
+            <label for="studentName" class="block text-sm font-medium text-slate-700 mb-1">Full Name <span class="text-red-500">*</span></label>
+            <input type="text" id="studentName" required placeholder="e.g., Jane Doe" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+          </div>
+          <div>
+            <label for="studentGroup" class="block text-sm font-medium text-slate-700 mb-1">Group / Class ID (Optional)</label>
+            <input type="text" id="studentGroup" placeholder="e.g., B1-Adults-Evening" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+          </div>
+
+          <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100 text-xs text-indigo-900 space-y-1">
+            <p class="font-semibold flex items-center gap-1">
+              <i data-lucide="info" class="w-4 h-4 text-indigo-600"></i> Assessment Instructions:
+            </p>
+            <ul class="list-disc list-inside space-y-0.5 pl-1 text-slate-700">
+              <li>You will read a CEFR B1 level text in English.</li>
+              <li>It consists of 8 multiple-choice questions.</li>
+              <li>Upon completion, your responses will be recorded for your teacher.</li>
+            </ul>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition flex justify-center items-center gap-2">
+            <span>Start Assessment</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ASSESSMENT INTERFACE -->
+    <section id="view-assessment" class="hidden">
+      <!-- Status Bar -->
+      <div class="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-wrap justify-between items-center gap-4 border border-slate-200">
+        <div>
+          <p class="text-xs text-slate-500">Student:</p>
+          <p id="currentStudentDisplay" class="font-bold text-slate-800 text-lg">---</p>
+        </div>
+        <div class="flex items-center gap-6">
+          <div class="text-center">
+            <p class="text-xs text-slate-500">Time Elapsed</p>
+            <p id="timerDisplay" class="font-mono font-bold text-indigo-700 text-lg">00:00</p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs text-slate-500">Progress</p>
+            <p id="progressDisplay" class="font-bold text-slate-700 text-lg">0 / 8</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Reading Passage -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-md border border-slate-200 flex flex-col h-[650px]">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center rounded-t-2xl">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i>
+              Reading Text: B1 Intermediate
+            </h3>
+            <div class="flex items-center space-x-1">
+              <button onclick="changeFontSize(-1)" class="px-2 py-1 bg-white border rounded text-xs hover:bg-slate-100" title="Decrease font size">A-</button>
+              <button onclick="changeFontSize(1)" class="px-2 py-1 bg-white border rounded text-xs hover:bg-slate-100" title="Increase font size">A+</button>
+            </div>
+          </div>
+
+          <div id="passageContainer" class="p-6 overflow-y-auto flex-1 font-reading text-slate-800 text-base space-y-4">
+            <h2 class="text-xl font-bold font-sans text-indigo-950 mb-2">The Modern Workplace: The Hybrid Work Revolution</h2>
+            <p class="text-xs text-slate-500 font-sans italic mb-4">Read the following article about modern working habits and answer the questions on the right.</p>
+
+            <p><strong>[1]</strong> Over the past few years, the traditional concept of work has undergone a dramatic transformation. Millions of professionals around the globe have moved away from full-time office routines to adopt hybrid work models. A hybrid model combines working from a central company office with remote work from home or another suitable location. For many adult professionals, this shift has brought both unexpected opportunities and notable challenges.</p>
+
+            <p><strong>[2]</strong> One of the main advantages reported by employees is increased flexibility. By eliminating daily commuting time, workers can achieve a better balance between their professional duties and personal lives. For instance, parents find it easier to manage family responsibilities, while others use the saved time to exercise, prepare healthy meals, or pursue further education. Furthermore, studies suggest that many employees feel more productive when working in a quiet home environment free from frequent office interruptions.</p>
+
+            <p><strong>[3]</strong> However, remote work is not without its drawbacks. One major concern raised by occupational psychologists is the feeling of professional isolation. When working from home, informal interactions—such as casual conversations over coffee or spontaneous brainstorming sessions—are greatly reduced. This lack of face-to-face contact can sometimes weaken team cohesion and make newer staff members feel disconnected from the company culture.</p>
+
+            <p><strong>[4]</strong> Another significant obstacle is the blurring of boundaries between work and personal life. Without a physical commute to signal the end of the workday, many remote employees find themselves checking emails late in the evening or working longer hours than required. To address this issue, progressive companies are establishing clear "right-to-disconnect" policies, encouraging staff to turn off notifications after office hours.</p>
+
+            <p><strong>[5]</strong> In conclusion, the future of work appears to be increasingly flexible. While the hybrid model presents distinct challenges regarding communication and work-life boundaries, its benefits make it highly attractive to the modern workforce. Successful organizations will be those that actively train managers to support remote teams while maintaining strong professional connections.</p>
+          </div>
+        </div>
+
+        <!-- Right Column: Quiz Questions -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200 flex flex-col h-[650px]">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 rounded-t-2xl flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="help-circle" class="w-5 h-5 text-indigo-600"></i>
+              Questions (<span id="qNumberDisplay">1</span> of 8)
+            </h3>
+            <span id="questionTypeBadge" class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-medium">Comprehension</span>
+          </div>
+
+          <div class="p-6 overflow-y-auto flex-1 flex flex-col justify-between">
+            <div>
+              <p id="questionText" class="font-medium text-slate-900 text-lg mb-6 leading-snug">
+                <!-- Question loaded dynamically -->
+              </p>
+
+              <div id="optionsContainer" class="space-y-3">
+                <!-- Options loaded dynamically -->
+              </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="pt-6 mt-6 border-t border-slate-100 flex justify-between items-center">
+              <button id="prevQBtn" onclick="navigateQuestion(-1)" class="px-4 py-2 border border-slate-300 text-slate-600 rounded-lg hover:bg-slate-50 transition text-sm font-medium flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Previous
+              </button>
+              
+              <button id="nextQBtn" onclick="navigateQuestion(1)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition text-sm font-medium flex items-center gap-1">
+                Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+
+              <button id="submitAssessmentBtn" onclick="confirmFinishAssessment()" class="hidden px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition text-sm font-bold flex items-center gap-1">
+                <i data-lucide="check-circle" class="w-4 h-4"></i> Finish & Submit
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 3: STUDENT RESULT SUMMARY -->
+    <section id="view-student-results" class="hidden max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        <div id="resultHeaderBg" class="bg-indigo-700 text-white p-8 text-center">
+          <div class="inline-flex p-3 bg-white/10 rounded-full mb-3 backdrop-blur-sm">
+            <i data-lucide="award" class="w-10 h-10 text-yellow-300"></i>
+          </div>
+          <h2 class="text-3xl font-bold">Assessment Completed!</h2>
+          <p class="text-indigo-200 text-sm mt-1">Your results have been successfully recorded.</p>
+        </div>
+
+        <div class="p-8 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500 font-medium">Student</p>
+              <p id="resStudentName" class="font-bold text-slate-800 text-lg mt-1">---</p>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500 font-medium">Final Score</p>
+              <p id="resScore" class="font-extrabold text-indigo-700 text-2xl mt-1">0 / 8 (0%)</p>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <p class="text-xs text-slate-500 font-medium">Demonstrated Level</p>
+              <p id="resCefrStatus" class="font-bold text-emerald-600 text-lg mt-1">CEFR B1</p>
+            </div>
+          </div>
+
+          <!-- Breakdown by question -->
+          <div>
+            <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-5 h-5 text-indigo-600"></i> Answer Breakdown
+            </h3>
+            <div id="studentBreakdownList" class="space-y-4">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 flex justify-between items-center">
+            <button onclick="showView('student-login')" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-medium transition text-sm">
+              Take Another Test
+            </button>
+            <button onclick="requestTeacherAccess()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition text-sm flex items-center gap-2">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Go to Teacher Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: TEACHER DASHBOARD -->
+    <section id="view-teacher-dashboard" class="hidden space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 bg-white p-6 rounded-2xl shadow-md border border-slate-200">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="users" class="w-7 h-7 text-indigo-600"></i>
+            Results Dashboard
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5">Manage grades and track individual student performance in real time.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="exportToCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium shadow transition text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Export to CSV (Excel)
+          </button>
+          <button onclick="clearAllData()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-medium transition text-sm flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Records
+          </button>
+          <button onclick="lockTeacherDashboard()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition text-sm flex items-center gap-1.5" title="Lock Teacher Dashboard">
+            <i data-lucide="lock" class="w-4 h-4"></i> Lock Access
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center space-x-4">
+          <div class="p-3 bg-indigo-100 text-indigo-600 rounded-lg">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Total Students</p>
+            <p id="dashTotalStudents" class="text-2xl font-bold text-slate-800">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center space-x-4">
+          <div class="p-3 bg-emerald-100 text-emerald-600 rounded-lg">
+            <i data-lucide="trending-up" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Class Average</p>
+            <p id="dashAverageScore" class="text-2xl font-bold text-slate-800">0%</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center space-x-4">
+          <div class="p-3 bg-blue-100 text-blue-600 rounded-lg">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Average Time</p>
+            <p id="dashAvgTime" class="text-2xl font-bold text-slate-800">00:00</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center space-x-4">
+          <div class="p-3 bg-purple-100 text-purple-600 rounded-lg">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Pass Rate (≥ 60%)</p>
+            <p id="dashPassRate" class="text-2xl font-bold text-slate-800">0%</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Table -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-800 text-base">Stored Assessment Results</h3>
+          <span class="text-xs text-slate-500">Stored locally in browser</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/70 text-slate-600 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Group</th>
+                <th class="py-3 px-4">Date & Time</th>
+                <th class="py-3 px-4 text-center">Score</th>
+                <th class="py-3 px-4 text-center">Percentage</th>
+                <th class="py-3 px-4 text-center">Time</th>
+                <th class="py-3 px-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teacherTableBody" class="divide-y divide-slate-200 text-sm">
+              <!-- Loaded dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <div id="noDataMessage" class="hidden p-8 text-center text-slate-500">
+          <i data-lucide="inbox" class="w-12 h-12 mx-auto text-slate-300 mb-2"></i>
+          <p>No assessment records found yet.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Detail for Teacher -->
+  <div id="teacherDetailModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <div>
+          <h3 id="modalStudentName" class="text-lg font-bold text-slate-900">Student Assessment Details</h3>
+          <p id="modalStudentMeta" class="text-xs text-slate-500">Date: -- | Time: --</p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+      <div id="modalContentList" class="overflow-y-auto space-y-3 flex-1 pr-1">
+        <!-- Filled dynamically -->
+      </div>
+      <div class="pt-4 border-t mt-4 flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg text-sm font-medium hover:bg-slate-300">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Teacher Passcode Authentication -->
+  <div id="teacherAuthModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col">
+      <div class="text-center mb-4">
+        <div class="inline-flex p-3 bg-indigo-100 text-indigo-700 rounded-full mb-2">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-900">Teacher Passcode Verification</h3>
+        <p class="text-xs text-slate-500 mt-1">Please enter the teacher passcode to access student results.</p>
+      </div>
+
+      <form onsubmit="verifyTeacherPasscode(event)" class="space-y-4">
+        <div>
+          <label for="teacherPasscodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Access Passcode</label>
+          <input type="password" id="teacherPasscodeInput" placeholder="Enter passcode" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-center text-lg tracking-widest font-mono">
+          <p id="passcodeErrorMsg" class="hidden text-xs text-rose-600 mt-1.5 font-medium text-center flex items-center justify-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Incorrect passcode. Please try again.
+          </p>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeAuthModal()" class="w-1/2 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="w-1/2 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition shadow flex justify-center items-center gap-1">
+            <i data-lucide="key-round" class="w-4 h-4"></i> Unlock
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // Questions Dataset (CEFR B1 Adult Reading)
+    const questionsData = [
+      {
+        id: 1,
+        type: "Main Idea",
+        question: "1. What is the primary focus of the reading text?",
+        options: [
+          { text: "The historical reasons why people worked in offices.", isCorrect: false },
+          { text: "The benefits and challenges of adopting hybrid work routines.", isCorrect: true },
+          { text: "The financial costs of renting corporate offices.", isCorrect: false },
+          { text: "The preferred parenting styles of modern remote workers.", isCorrect: false }
+        ],
+        explanation: "Paragraph 1 and 5 state that the text centers on how hybrid work models bring both new opportunities and specific obstacles for adult professionals."
+      },
+      {
+        id: 2,
+        type: "Specific Detail",
+        question: "2. According to Paragraph 2, how does eliminating commuting help workers?",
+        options: [
+          { text: "It allows employees to work twice as many hours.", isCorrect: false },
+          { text: "It completely eliminates all office interruptions.", isCorrect: false },
+          { text: "It provides time for personal activities and family responsibilities.", isCorrect: true },
+          { text: "It guarantees a promotion within the company.", isCorrect: false }
+        ],
+        explanation: "Paragraph 2 explains that saving commute time allows parents to manage family duties and others to exercise, cook, or study."
+      },
+      {
+        id: 3,
+        type: "Vocabulary in Context",
+        question: "3. The word 'isolation' in Paragraph 3 is closest in meaning to:",
+        options: [
+          { text: "Loneliness or feeling detached from others.", isCorrect: true },
+          { text: "High level of professional success.", isCorrect: false },
+          { text: "Strong financial security.", isCorrect: false },
+          { text: "Continuous physical activity.", isCorrect: false }
+        ],
+        explanation: "'Isolation' refers to the state of being separated from colleagues, leading to a loss of informal face-to-face interaction."
+      },
+      {
+        id: 4,
+        type: "Scanning Detail",
+        question: "4. What informal interactions are specifically mentioned as being lost during remote work?",
+        options: [
+          { text: "Formal annual review meetings.", isCorrect: false },
+          { text: "Casual conversations over coffee and spontaneous brainstorming.", isCorrect: true },
+          { text: "Online video conferences.", isCorrect: false },
+          { text: "Written client presentations.", isCorrect: false }
+        ],
+        explanation: "Paragraph 3 explicitly mentions 'casual conversations over coffee or spontaneous brainstorming sessions' as examples."
+      },
+      {
+        id: 5,
+        type: "Inference",
+        question: "5. Why might the 'blurring of boundaries' make some employees work longer hours?",
+        options: [
+          { text: "Because managers explicitly mandate 14-hour workdays.", isCorrect: false },
+          { text: "Because there is no clear physical commute to mark the end of the workday.", isCorrect: true },
+          { text: "Because home internet speeds are usually slower than office speeds.", isCorrect: false },
+          { text: "Because employees dislike spending time with their families.", isCorrect: false }
+        ],
+        explanation: "Paragraph 4 explains that without the physical commute signaling the end of work, staff tend to check emails and continue working late."
+      },
+      {
+        id: 6,
+        type: "Vocabulary in Context",
+        question: "6. In Paragraph 4, what is the purpose of a 'right-to-disconnect' policy?",
+        options: [
+          { text: "To restrict employees from using smartphones during lunch.", isCorrect: false },
+          { text: "To encourage workers to turn off work notifications after office hours.", isCorrect: true },
+          { text: "To disconnect slow internet cables in company buildings.", isCorrect: false },
+          { text: "To reduce electricity bills in corporate headquarters.", isCorrect: false }
+        ],
+        explanation: "Paragraph 4 states that 'right-to-disconnect' policies encourage staff to turn off notifications after work to protect their personal time."
+      },
+      {
+        id: 7,
+        type: "Inference",
+        question: "7. What can be inferred about new staff members who start working remotely?",
+        options: [
+          { text: "They always perform better than experienced workers.", isCorrect: false },
+          { text: "They may find it harder to integrate into the corporate culture.", isCorrect: true },
+          { text: "They prefer not having any communication with their team.", isCorrect: false },
+          { text: "They do not need any training from managers.", isCorrect: false }
+        ],
+        explanation: "Paragraph 3 states that a lack of face-to-face contact can make newer staff members feel disconnected from company culture."
+      },
+      {
+        id: 8,
+        type: "Author's Conclusion",
+        question: "8. What advice does the author give to organizations for the future?",
+        options: [
+          { text: "Force all employees to return to the office full-time immediately.", isCorrect: false },
+          { text: "Train managers to effectively support remote teams while maintaining connections.", isCorrect: true },
+          { text: "Stop using digital communication tools altogether.", isCorrect: false },
+          { text: "Eliminate management roles in hybrid companies.", isCorrect: false }
+        ],
+        explanation: "Paragraph 5 concludes that successful companies will actively train managers to support remote teams while keeping team unity."
+      }
+    ];
+
+    // State Variables
+    let currentStudent = { name: "", group: "" };
+    let currentQuestionIndex = 0;
+    let studentAnswers = {}; // { questionId: selectedOptionIndex }
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let currentFontSize = 16;
+    
+    // Passcode Security State
+    const TEACHER_PASSCODE = "1234";
+    let isTeacherAuthenticated = false;
+
+    // Local Storage Key
+    const STORAGE_KEY = "b1_reading_assessment_results_v1";
+
+    // Initialize App
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      updateBadgeCount();
+      loadTeacherTable();
+    });
+
+    function requestTeacherAccess() {
+      if (isTeacherAuthenticated) {
+        showView('teacher-dashboard');
+      } else {
+        document.getElementById("teacherPasscodeInput").value = "";
+        document.getElementById("passcodeErrorMsg").classList.add("hidden");
+        document.getElementById("teacherAuthModal").classList.remove("hidden");
+        setTimeout(() => {
+          const input = document.getElementById("teacherPasscodeInput");
+          if (input) input.focus();
+        }, 100);
+      }
+    }
+
+    function closeAuthModal() {
+      document.getElementById("teacherAuthModal").classList.add("hidden");
+    }
+
+    function verifyTeacherPasscode(e) {
+      e.preventDefault();
+      const enteredCode = document.getElementById("teacherPasscodeInput").value.trim();
+      if (enteredCode === TEACHER_PASSCODE) {
+        isTeacherAuthenticated = true;
+        closeAuthModal();
+        showView('teacher-dashboard');
+      } else {
+        document.getElementById("passcodeErrorMsg").classList.remove("hidden");
+        document.getElementById("teacherPasscodeInput").value = "";
+        document.getElementById("teacherPasscodeInput").focus();
+      }
+    }
+
+    function lockTeacherDashboard() {
+      isTeacherAuthenticated = false;
+      showView('student-login');
+    }
+
+    // View Navigation Router
+    function showView(viewName) {
+      const views = ['student-login', 'assessment', 'student-results', 'teacher-dashboard'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      if (viewName === 'teacher-dashboard') {
+        loadTeacherTable();
+      }
+      lucide.createIcons();
+    }
+
+    // Start Assessment Handler
+    function handleStartAssessment(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById("studentName").value.trim();
+      const groupInput = document.getElementById("studentGroup").value.trim();
+
+      if (!nameInput) return;
+
+      currentStudent = {
+        name: nameInput,
+        group: groupInput || "General"
+      };
+
+      document.getElementById("currentStudentDisplay").textContent = `${currentStudent.name} (${currentStudent.group})`;
+      
+      // Reset quiz state
+      currentQuestionIndex = 0;
+      studentAnswers = {};
+      secondsElapsed = 0;
+      startTimer();
+
+      renderQuestion();
+      showView('assessment');
+    }
+
+    // Timer Logic
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+        const secs = String(secondsElapsed % 60).padStart(2, '0');
+        document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    // Question Renderer
+    function renderQuestion() {
+      const q = questionsData[currentQuestionIndex];
+      document.getElementById("qNumberDisplay").textContent = currentQuestionIndex + 1;
+      document.getElementById("questionTypeBadge").textContent = q.type;
+      document.getElementById("questionText").textContent = q.question;
+      
+      const optionsContainer = document.getElementById("optionsContainer");
+      optionsContainer.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const isSelected = studentAnswers[q.id] === idx;
+        const optBtn = document.createElement("button");
+        optBtn.type = "button";
+        optBtn.onclick = () => selectOption(q.id, idx);
+        optBtn.className = `w-full text-left p-4 rounded-xl border transition flex items-start gap-3 ${
+          isSelected 
+            ? 'bg-indigo-50 border-indigo-600 text-indigo-950 font-medium ring-2 ring-indigo-200' 
+            : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
+        }`;
+
+        const letter = String.fromCharCode(65 + idx); // A, B, C, D
+        optBtn.innerHTML = `
+          <span class="w-7 h-7 flex-shrink-0 rounded-full ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'} text-xs font-bold flex items-center justify-center">
+            ${letter}
+          </span>
+          <span class="text-sm pt-0.5">${opt.text}</span>
+        `;
+        optionsContainer.appendChild(optBtn);
+      });
+
+      // Update progress and buttons
+      const answeredCount = Object.keys(studentAnswers).length;
+      document.getElementById("progressDisplay").textContent = `${answeredCount} / ${questionsData.length}`;
+
+      document.getElementById("prevQBtn").disabled = currentQuestionIndex === 0;
+
+      if (currentQuestionIndex === questionsData.length - 1) {
+        document.getElementById("nextQBtn").classList.add("hidden");
+        document.getElementById("submitAssessmentBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("nextQBtn").classList.remove("hidden");
+        document.getElementById("submitAssessmentBtn").classList.add("hidden");
+      }
+    }
+
+    function selectOption(qId, optIdx) {
+      studentAnswers[qId] = optIdx;
+      renderQuestion();
+    }
+
+    function navigateQuestion(dir) {
+      const newIdx = currentQuestionIndex + dir;
+      if (newIdx >= 0 && newIdx < questionsData.length) {
+        currentQuestionIndex = newIdx;
+        renderQuestion();
+      }
+    }
+
+    function changeFontSize(delta) {
+      currentFontSize = Math.max(12, Math.min(22, currentFontSize + delta));
+      document.getElementById("passageContainer").style.fontSize = `${currentFontSize}px`;
+    }
+
+    // Finish Assessment
+    function confirmFinishAssessment() {
+      const answeredCount = Object.keys(studentAnswers).length;
+      if (answeredCount < questionsData.length) {
+        if (!confirm(`You have answered ${answeredCount} of ${questionsData.length} questions. Do you want to submit anyway?`)) {
+          return;
+        }
+      }
+
+      stopTimer();
+      calculateAndSaveResults();
+    }
+
+    function calculateAndSaveResults() {
+      let correctCount = 0;
+      const breakdown = [];
+
+      questionsData.forEach(q => {
+        const selectedIdx = studentAnswers[q.id];
+        const isCorrect = selectedIdx !== undefined && q.options[selectedIdx].isCorrect;
+        if (isCorrect) correctCount++;
+
+        breakdown.push({
+          questionId: q.id,
+          question: q.question,
+          selectedText: selectedIdx !== undefined ? q.options[selectedIdx].text : "No answer provided",
+          correctText: q.options.find(o => o.isCorrect).text,
+          isCorrect: isCorrect,
+          explanation: q.explanation
+        });
+      });
+
+      const percentage = Math.round((correctCount / questionsData.length) * 100);
+      const mins = Math.floor(secondsElapsed / 60);
+      const secs = secondsElapsed % 60;
+      const timeFormatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const submissionRecord = {
+        id: Date.now(),
+        date: new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }),
+        studentName: currentStudent.name,
+        studentGroup: currentStudent.group,
+        score: correctCount,
+        total: questionsData.length,
+        percentage: percentage,
+        timeSeconds: secondsElapsed,
+        timeFormatted: timeFormatted,
+        breakdown: breakdown
+      };
+
+      // Save to localStorage
+      const existing = getStoredResults();
+      existing.unshift(submissionRecord);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+
+      updateBadgeCount();
+      displayStudentResults(submissionRecord);
+    }
+
+    function displayStudentResults(record) {
+      document.getElementById("resStudentName").textContent = record.studentName;
+      document.getElementById("resScore").textContent = `${record.score} / ${record.total} (${record.percentage}%)`;
+      
+      const cefrElem = document.getElementById("resCefrStatus");
+      if (record.percentage >= 75) {
+        cefrElem.textContent = "CEFR B1 - Solid Mastery";
+        cefrElem.className = "font-bold text-emerald-600 text-lg mt-1";
+      } else if (record.percentage >= 60) {
+        cefrElem.textContent = "CEFR B1 - In Progress";
+        cefrElem.className = "font-bold text-amber-600 text-lg mt-1";
+      } else {
+        cefrElem.textContent = "Needs Improvement";
+        cefrElem.className = "font-bold text-rose-600 text-lg mt-1";
+      }
+
+      // Breakdown list
+      const listContainer = document.getElementById("studentBreakdownList");
+      listContainer.innerHTML = "";
+
+      record.breakdown.forEach((item, idx) => {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = `p-4 rounded-xl border ${item.isCorrect ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}`;
+        
+        itemDiv.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-semibold text-slate-800 text-sm">${item.question}</p>
+            <span class="px-2 py-0.5 rounded text-xs font-bold ${item.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${item.isCorrect ? 'Correct' : 'Incorrect'}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 mt-2"><strong>Your answer:</strong> ${item.selectedText}</p>
+          ${!item.isCorrect ? `<p class="text-xs text-emerald-700 mt-1"><strong>Correct answer:</strong> ${item.correctText}</p>` : ''}
+          <p class="text-xs text-slate-500 mt-2 italic bg-white/60 p-2 rounded border border-slate-100">${item.explanation}</p>
+        `;
+        listContainer.appendChild(itemDiv);
+      });
+
+      showView('student-results');
+    }
+
+    // Teacher Dashboard Functions
+    function getStoredResults() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function updateBadgeCount() {
+      const records = getStoredResults();
+      document.getElementById("submissionCountBadge").textContent = records.length;
+    }
+
+    function loadTeacherTable() {
+      const records = getStoredResults();
+      const tbody = document.getElementById("teacherTableBody");
+      const noData = document.getElementById("noDataMessage");
+
+      tbody.innerHTML = "";
+
+      if (records.length === 0) {
+        noData.classList.remove("hidden");
+        document.getElementById("dashTotalStudents").textContent = "0";
+        document.getElementById("dashAverageScore").textContent = "0%";
+        document.getElementById("dashAvgTime").textContent = "00:00";
+        document.getElementById("dashPassRate").textContent = "0%";
+        return;
+      }
+
+      noData.classList.add("hidden");
+
+      // Metrics calculation
+      let totalPct = 0;
+      let totalTime = 0;
+      let passCount = 0;
+
+      records.forEach(r => {
+        totalPct += r.percentage;
+        totalTime += r.timeSeconds;
+        if (r.percentage >= 60) passCount++;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 border-b border-slate-200 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(r.studentName)}</td>
+          <td class="py-3 px-4 text-slate-600">${escapeHtml(r.studentGroup)}</td>
+          <td class="py-3 px-4 text-slate-500 text-xs">${r.date}</td>
+          <td class="py-3 px-4 text-center font-medium">${r.score} / ${r.total}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+              r.percentage >= 75 ? 'bg-emerald-100 text-emerald-800' :
+              r.percentage >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+            }">
+              ${r.percentage}%
+            </span>
+          </td>
+          <td class="py-3 px-4 text-center font-mono text-xs text-slate-600">${r.timeFormatted}</td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="viewStudentDetail(${r.id})" class="px-2.5 py-1 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded text-xs font-medium transition">
+              View Details
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Update Cards
+      const avgScore = Math.round(totalPct / records.length);
+      const avgTimeSec = Math.round(totalTime / records.length);
+      const passRate = Math.round((passCount / records.length) * 100);
+
+      document.getElementById("dashTotalStudents").textContent = records.length;
+      document.getElementById("dashAverageScore").textContent = `${avgScore}%`;
+      document.getElementById("dashPassRate").textContent = `${passRate}%`;
+
+      const avgMins = Math.floor(avgTimeSec / 60);
+      const avgSecs = avgTimeSec % 60;
+      document.getElementById("dashAvgTime").textContent = `${String(avgMins).padStart(2, '0')}:${String(avgSecs).padStart(2, '0')}`;
+      
+      lucide.createIcons();
+    }
+
+    function viewStudentDetail(id) {
+      const records = getStoredResults();
+      const student = records.find(r => r.id === id);
+      if (!student) return;
+
+      document.getElementById("modalStudentName").textContent = `${student.studentName} (${student.studentGroup})`;
+      document.getElementById("modalStudentMeta").textContent = `Date: ${student.date} | Time: ${student.timeFormatted} | Score: ${student.score}/${student.total} (${student.percentage}%)`;
+
+      const container = document.getElementById("modalContentList");
+      container.innerHTML = "";
+
+      student.breakdown.forEach((b, idx) => {
+        const item = document.createElement("div");
+        item.className = `p-3 rounded-lg border text-xs ${b.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
+        item.innerHTML = `
+          <p class="font-bold text-slate-800">${idx + 1}. ${b.question}</p>
+          <p class="mt-1"><strong>Selected:</strong> ${b.selectedText}</p>
+          ${!b.isCorrect ? `<p class="text-emerald-700"><strong>Correct:</strong> ${b.correctText}</p>` : ''}
+        `;
+        container.appendChild(item);
+      });
+
+      document.getElementById("teacherDetailModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("teacherDetailModal").classList.add("hidden");
+    }
+
+    function exportToCSV() {
+      const records = getStoredResults();
+      if (records.length === 0) {
+        alert("No records available to export.");
+        return;
+      }
+
+      let csv = "\uFEFF"; // BOM for Excel UTF-8
+      csv += "Student Name,Group / Class,Date,Score,Total Questions,Percentage,Time\n";
+
+      records.forEach(r => {
+        const safeName = `"${r.studentName.replace(/"/g, '""')}"`;
+        const safeGroup = `"${r.studentGroup.replace(/"/g, '""')}"`;
+        csv += `${safeName},${safeGroup},"${r.date}",${r.score},${r.total},${r.percentage}%,${r.timeFormatted}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `B1_Reading_Assessment_Results_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function clearAllData() {
+      if (confirm("Are you sure you want to delete ALL assessment records? This action cannot be undone.")) {
+        localStorage.removeItem(STORAGE_KEY);
+        updateBadgeCount();
+        loadTeacherTable();
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[m];
+      });
+    }
+  </script>
+</body>
+</html>
